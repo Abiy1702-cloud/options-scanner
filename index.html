@@ -144,6 +144,10 @@ canvas{width:100%;height:170px;display:block}
     </div>
 
     <div class="panel">
+      <h2>Options watchlist <span class="sub">Previous session high / low · research only, not contract strikes</span></h2>
+      <div id="options-levels"><div class="empty">Waiting for market data…</div></div>
+    </div>
+    <div class="panel">
       <h2>◌ Focus Board <span class="sub" id="focus-status">real-time technical outlook · not a prediction</span></h2>
       <div id="focus-list" class="focus-grid"><div class="empty">Loading focus quotes…</div></div>
     </div>
@@ -318,6 +322,9 @@ async function loadNews(){
 async function loadFocus(){
   try{
     const d=await api('/focus'), list=d.items||[];
+    const preferred=['QQQ','SPY','GOOGL','MU','NVDA'];
+    const levels=preferred.map(s=>list.find(x=>x.symbol===s)).filter(Boolean);
+    $('options-levels').innerHTML=levels.length?'<table><tr><th>Symbol</th><th>Calls above</th><th>Puts below</th><th>Prior session</th></tr>'+levels.map(x=>'<tr><td>'+esc(x.symbol)+'</td><td class="pos">'+(x.call_above!=null?money(x.call_above):'—')+'</td><td class="neg">'+(x.put_below!=null?money(x.put_below):'—')+'</td><td>'+esc((x.levels_date||'').slice(0,10)||'—')+'</td></tr>').join('')+'</table>':'<div class="empty">Levels unavailable until market data arrives.</div>';
     $('focus-status').textContent=d.status==='ok'?'real-time technical outlook · not a prediction':(d.status||'Outlook unavailable');
     if(!list.length){$('focus-list').innerHTML='<div class="empty">No current focus quotes.</div>';return;}
     $('focus-list').innerHTML=list.map(x=>

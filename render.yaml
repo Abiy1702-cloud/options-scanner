@@ -14,7 +14,7 @@ services:
       - key: STARTING_CAPITAL
         value: "1000"
       - key: RISK_PER_TRADE
-        value: "0.0075"
+        value: "0.015"
       - key: DAILY_LOSS_LIMIT
         value: "0.025"
       - key: MAX_OPEN_POSITIONS

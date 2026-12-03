@@ -52,9 +52,9 @@ UA             = 'MarketScannerPro/5.0'
 STARTING_CAPITAL = float(os.environ.get('STARTING_CAPITAL', 1000))
 # Conservative defaults are intentional.  This service is a paper-trading
 # validation harness, not a promise of returns or a live order router.
-RISK_PER_TRADE   = float(os.environ.get('RISK_PER_TRADE', 0.0075))
-DAY_POS_CAP      = float(os.environ.get('DAY_POS_CAP', 0.20))
-SWING_POS_CAP    = float(os.environ.get('SWING_POS_CAP', 0.20))
+RISK_PER_TRADE   = float(os.environ.get('RISK_PER_TRADE', 0.015))
+DAY_POS_CAP      = float(os.environ.get('DAY_POS_CAP', 1.0))
+SWING_POS_CAP    = float(os.environ.get('SWING_POS_CAP', 1.0))
 MIN_PRICE        = float(os.environ.get('MIN_PRICE', 10.0))
 MAX_PRICE        = 2000.0
 MIN_DOLLAR_VOL   = float(os.environ.get('MIN_DOLLAR_VOL', 20e6))
@@ -110,7 +110,8 @@ state = {
     'daily_date': '',
     'scan': {'day': [], 'swing': [], 'ts': 0, 'universe': 0, 'diagnostics': {}},
     'prices': {}, 'price_ts': 0,
-    'tg_status': {'ok': None, 'error': 'not tested yet', 't': ''},
+    'tg_status': {'ok': False if not TELEGRAM_TOKEN or not TELEGRAM_CHAT else None,
+                  'error': 'Missing TELEGRAM_TOKEN or TELEGRAM_CHAT_ID' if not TELEGRAM_TOKEN or not TELEGRAM_CHAT else 'not tested yet', 't': ''},
     'symbol_cooldown': {},          # {symbol: last_exit_epoch}
     'symbol_entries': {'date': '', 'counts': {}},  # entries per symbol today
     'stream_status': {'connected': False, 'authed': False, 'error': '', 'last_tick': 0, 'symbols': 0},
@@ -860,6 +861,7 @@ def refresh_focus_board():
             price = float(trade or daily.get('c'))
             open_price = float(daily.get('o') or price)
             vwap = float(daily.get('vw') or price)
+            previous = snap.get('prevDailyBar') or {}
             pct = (price - open_price) / open_price * 100 if open_price else 0.0
             if price > vwap and pct >= 0.25:
                 outlook, reason = 'BULLISH', 'above session VWAP'
@@ -868,7 +870,10 @@ def refresh_focus_board():
             else:
                 outlook, reason = 'WATCH', 'mixed intraday signals'
             items.append({'symbol': sym, 'price': round(price, 2), 'pct': round(pct, 2),
-                          'vwap': round(vwap, 2), 'outlook': outlook, 'reason': reason})
+                          'vwap': round(vwap, 2), 'outlook': outlook, 'reason': reason,
+                          'call_above': previous.get('h'), 'put_below': previous.get('l'),
+                          'levels_date': previous.get('t'),
+                          'quote_time': (snap.get('latestTrade') or {}).get('t')})
         except (TypeError, ValueError):
             continue
     state['focus'] = {'items': items, 'ts': time.time(),
